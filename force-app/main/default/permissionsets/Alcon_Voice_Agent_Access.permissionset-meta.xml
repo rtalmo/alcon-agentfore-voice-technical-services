@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+<classAccesses><apexClass>Alcon_GetAssetBySerial</apexClass><enabled>true</enabled></classAccesses>
+<classAccesses><apexClass>Alcon_IdentifyCaller</apexClass><enabled>true</enabled></classAccesses>
+<classAccesses><apexClass>Alcon_TechServicesService</apexClass><enabled>true</enabled></classAccesses>
+<classAccesses><apexClass>Alcon_UpsertServiceCase</apexClass><enabled>true</enabled></classAccesses>
+<description>Data access for the Alcon Technical Services voice agent and demo users</description>
+<fieldPermissions><editable>true</editable><field>Asset.Software_Version__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Asset.Software_Update_Available__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Asset.Service_Contract_Expiry__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Asset.System_Location__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Asset.Warranty_Status__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Case.Potential_Patient_Safety_Event__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Case.Troubleshooting_Summary__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Case.Equipment_Asset__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Case.Escalation_Reason__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>false</editable><field>Machine_Diagnostic__c.Asset__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>false</editable><field>Machine_Diagnostic__c.Error_Code__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>false</editable><field>Machine_Diagnostic__c.Severity__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>false</editable><field>Machine_Diagnostic__c.Last_Self_Test_Result__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>false</editable><field>Machine_Diagnostic__c.Last_Self_Test_Timestamp__c</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Case.AssetId</field><readable>true</readable></fieldPermissions>
+<fieldPermissions><editable>true</editable><field>Case.Machine_Diagnostic__c</field><readable>true</readable></fieldPermissions>
+<hasActivationRequired>false</hasActivationRequired><label>Alcon Voice Agent Access</label>
+<objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Account</object><viewAllRecords>false</viewAllRecords></objectPermissions><objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Asset</object><viewAllRecords>false</viewAllRecords></objectPermissions><objectPermissions><allowCreate>true</allowCreate><allowDelete>false</allowDelete><allowEdit>true</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Case</object><viewAllRecords>false</viewAllRecords></objectPermissions><objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Contact</object><viewAllRecords>false</viewAllRecords></objectPermissions><objectPermissions><allowCreate>false</allowCreate><allowDelete>false</allowDelete><allowEdit>false</allowEdit><allowRead>true</allowRead><modifyAllRecords>false</modifyAllRecords><object>Machine_Diagnostic__c</object><viewAllRecords>false</viewAllRecords></objectPermissions>
+</PermissionSet>

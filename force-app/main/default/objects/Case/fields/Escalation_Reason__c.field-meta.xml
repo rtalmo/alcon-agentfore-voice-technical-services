@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Escalation_Reason__c</fullName><label>Escalation Reason</label><type>Picklist</type><required>false</required><valueSet><restricted>true</restricted><valueSetDefinition><sorted>false</sorted>
+<value><fullName>Unresolved Fault</fullName><default>false</default><label>Unresolved Fault</label></value>
+<value><fullName>Onsite Visit</fullName><default>false</default><label>Onsite Visit</label></value>
+<value><fullName>Loaner Unit</fullName><default>false</default><label>Loaner Unit</label></value>
+<value><fullName>Contract Renewal</fullName><default>false</default><label>Contract Renewal</label></value>
+<value><fullName>Software Update</fullName><default>false</default><label>Software Update</label></value>
+<value><fullName>Safety or Complaint</fullName><default>false</default><label>Safety or Complaint</label></value>
+<value><fullName>Caller Request</fullName><default>false</default><label>Caller Request</label></value>
+</valueSetDefinition></valueSet></CustomField>

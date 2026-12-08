@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Lets Alcon Field Service Engineers go online in Omni-Channel to receive transferred voice calls</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Alcon FSE Voice Agent</label>
+    <tabSettings>
+        <tab>Machine_Diagnostic__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

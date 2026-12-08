@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <actionCalls>
+        <name>Route_to_Alcon_Voice_Agent</name>
+        <label>Route to Alcon Technical Services Agent</label>
+        <locationX>176</locationX>
+        <locationY>134</locationY>
+        <actionName>routeWork</actionName>
+        <actionType>routeWork</actionType>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters><name>recordId</name><value><elementReference>recordId</elementReference></value></inputParameters>
+        <inputParameters><name>serviceChannelId</name><value><setupReference>sfdc_phone</setupReference><setupReferenceType>ServiceChannel</setupReferenceType></value></inputParameters>
+        <inputParameters><name>serviceChannelLabel</name><value><stringValue>Phone</stringValue></value></inputParameters>
+        <inputParameters><name>serviceChannelDevName</name><value><stringValue>sfdc_phone</stringValue></value></inputParameters>
+        <inputParameters><name>routingType</name><value><stringValue>Copilot</stringValue></value></inputParameters>
+        <inputParameters><name>copilotId</name><value><setupReference>Alcon_TechServices_Voice</setupReference><setupReferenceType>BotDefinition</setupReferenceType></value></inputParameters>
+        <inputParameters><name>copilotLabel</name><value><stringValue>Alcon Technical Services</stringValue></value></inputParameters>
+        <inputParameters><name>botId</name><value><stringValue>__AGENT_BOT_ID__</stringValue></value></inputParameters>
+        <inputParameters><name>queueId</name><value><stringValue>__VOICE_QUEUE_ID__</stringValue></value></inputParameters>
+        <inputParameters><name>queueLabel</name><value><stringValue>Default Queue Agentforce Contact Center</stringValue></value></inputParameters>
+        <inputParameters><name>isQueueVariable</name><value><booleanValue>false</booleanValue></value></inputParameters>
+        <nameSegment>routeWork</nameSegment>
+        <offset>0</offset>
+        <versionString>2.0.0</versionString>
+    </actionCalls>
+    <apiVersion>65.0</apiVersion>
+    <description>Inbound route for the Alcon Technical Services number: sends calls to the Alcon Technical Services Agentforce voice agent, with Alcon Field Service Engineering as the fallback queue.</description>
+    <environments>Default</environments>
+    <interviewLabel>Alcon TechServices Inbound Voice {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Alcon TechServices Inbound Voice</label>
+    <processMetadataValues><name>BuilderType</name><value><stringValue>LightningFlowBuilder</stringValue></value></processMetadataValues>
+    <processMetadataValues><name>CanvasMode</name><value><stringValue>AUTO_LAYOUT_CANVAS</stringValue></value></processMetadataValues>
+    <processType>RoutingFlow</processType>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector><targetReference>Route_to_Alcon_Voice_Agent</targetReference></connector>
+    </start>
+    <status>Active</status>
+    <variables><name>recordId</name><dataType>String</dataType><isCollection>false</isCollection><isInput>true</isInput><isOutput>false</isOutput></variables>
+</Flow>

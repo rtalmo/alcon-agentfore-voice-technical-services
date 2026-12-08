@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Potential_Patient_Safety_Event__c</fullName><label>Potential Patient Safety Event</label><type>Checkbox</type><defaultValue>false</defaultValue></CustomField>

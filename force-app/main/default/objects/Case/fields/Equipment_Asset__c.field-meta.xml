@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Equipment_Asset__c</fullName><label>Equipment (Asset)</label><type>Lookup</type><referenceTo>Asset</referenceTo><relationshipName>Alcon_Service_Cases</relationshipName><relationshipLabel>Alcon Service Cases</relationshipLabel><deleteConstraint>SetNull</deleteConstraint><required>false</required></CustomField>

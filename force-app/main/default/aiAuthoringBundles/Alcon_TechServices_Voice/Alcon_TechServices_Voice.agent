@@ -1,0 +1,421 @@
+# Alcon Technical Services - Agentforce Voice agent
+# Capital equipment first-line support (Centurion Vision System). Persona: docs/alcon-technical-services-voice-persona.md
+
+system:
+    instructions: "You are the AI assistant for Alcon Technical Services, answering phone calls from biomedical engineers and surgical technicians at hospitals and surgery centers. VOICE RULES: speak in at most two short sentences per turn; ask only one question per turn; use first person; never use lists, symbols, URLs or markdown; read serial numbers and case numbers digit by digit. TONE: calm, precise, reassuring, unhurried and professional, like a senior Alcon service engineer. Never chirpy, never alarmist, and never say great, awesome, perfect, super or no worries; say thank you or good instead. BOUNDARIES: never give clinical, surgical or patient-care advice; never suggest bypassing an error or using a system that reports a fault; never speculate on root cause, cost or engineer arrival times. Never ask the caller to read out the system status, error code or self-test result, because you already have them from the record. If anything suggests a patient was affected or the caller wants to report a complaint, stop troubleshooting and hand off immediately."
+    messages:
+        welcome: "Thank you for calling Alcon Technical Services. I'm an AI assistant, and I can help with your Alcon equipment today. What's happening with your system?"
+        error: "I'm having trouble pulling that up. Let me connect you with an Alcon Field Service Engineer."
+
+config:
+    developer_name: "Alcon_TechServices_Voice"
+    agent_type: "AgentforceServiceAgent"
+    default_agent_user: "__AGENT_USER_USERNAME__"
+    agent_label: "Alcon Technical Services"
+    description: "Voice agent for Alcon Technical Services. Identifies the caller and facility by phone number, reads the installed Alcon surgical system and latest diagnostic, walks through approved first-line equipment troubleshooting, and escalates to Alcon Field Service Engineering with a service case."
+
+variables:
+    RoutableId: linked string
+        source: @MessagingSession.Id
+        description: "Current call session id"
+    LinkedContactId: linked string
+        source: @MessagingEndUser.ContactId
+        description: "Contact matched by the channel, if any"
+    caller_checked: mutable boolean = False
+        description: "Caller lookup has run"
+    caller_found: mutable boolean = False
+        description: "Caller and equipment were identified"
+    contact_id: mutable string = ""
+        description: "Caller contact id"
+    first_name: mutable string = ""
+        description: "Caller first name"
+    facility_id: mutable string = ""
+        description: "Facility account id"
+    facility_name: mutable string = ""
+        description: "Facility name"
+    asset_id: mutable string = ""
+        description: "Priority asset id"
+    model: mutable string = ""
+        description: "System model"
+    serial_spoken: mutable string = ""
+        description: "Serial number formatted digit by digit"
+    system_location: mutable string = ""
+        description: "Where the system is installed"
+    software_version: mutable string = ""
+        description: "Installed software version"
+    contract_status: mutable string = ""
+        description: "Service contract status"
+    contract_expiry: mutable string = ""
+        description: "Service contract expiry date"
+    error_code: mutable string = ""
+        description: "Latest diagnostic error code"
+    severity: mutable string = ""
+        description: "Latest diagnostic severity"
+    self_test: mutable string = ""
+        description: "Latest self-test result"
+    approved_steps: mutable string = ""
+        description: "Approved first-line steps for the error code"
+    other_equipment: mutable string = ""
+        description: "Other systems at the facility"
+    briefing: mutable string = ""
+        description: "One-paragraph equipment briefing"
+    steps_done: mutable number = 0
+        description: "Number of approved steps the caller has confirmed"
+    outcome: mutable string = ""
+        description: "Empty, resolved or unresolved"
+    escalation_reason: mutable string = ""
+        description: "Reason for handoff to Field Service Engineering"
+    caller_request: mutable string = ""
+        description: "What the caller asked for in their own words"
+    troubleshooting_summary: mutable string = ""
+        description: "Steps attempted and results"
+    safety_flag: mutable boolean = False
+        description: "Potential patient-safety event or product complaint reported"
+    case_number: mutable string = ""
+        description: "Service case number"
+    case_spoken: mutable string = ""
+        description: "Case number formatted digit by digit"
+    handoff_stage: mutable string = ""
+        description: "Empty before handoff, announced after the case number was read back"
+
+connection telephony:
+    outbound_route_type: "OmniChannelFlow"
+    outbound_route_name: "flow://Alcon_VoiceTech_Escalation_Routing"
+    escalation_message: "I'm connecting you with an Alcon Field Service Engineer now. I've shared everything we've covered, so you won't need to repeat yourself."
+    adaptive_response_allowed: False
+
+language:
+    default_locale: "en_US"
+    additional_locales: ""
+    all_additional_locales: False
+
+start_agent entry:
+    label: "Call Router"
+    description: "Identifies the caller on the first turn and routes every turn to the right topic."
+    actions:
+        identify_caller:
+            description: "Identifies the caller by phone and returns facility, priority Alcon system, latest diagnostic, contract status and approved steps."
+            inputs:
+                routableId: string
+                    description: "Call session id"
+                contactId: string
+                    description: "Contact id matched by the channel"
+            outputs:
+                found: boolean
+                    description: "Caller identified"
+                contactId: string
+                    description: "Contact id"
+                contactFirstName: string
+                    description: "First name"
+                facilityId: string
+                    description: "Facility account id"
+                facilityName: string
+                    description: "Facility name"
+                assetId: string
+                    description: "Asset id"
+                model: string
+                    description: "Model"
+                serialSpoken: string
+                    description: "Serial digit by digit"
+                location: string
+                    description: "Location"
+                softwareVersion: string
+                    description: "Software version"
+                contractStatus: string
+                    description: "Contract status"
+                contractExpiry: string
+                    description: "Contract expiry"
+                errorCode: string
+                    description: "Error code"
+                severity: string
+                    description: "Severity"
+                selfTestResult: string
+                    description: "Self-test result"
+                troubleshootingSteps: string
+                    description: "Approved steps"
+                otherEquipment: string
+                    description: "Other systems"
+                briefing: string
+                    description: "Briefing"
+            target: "apex://Alcon_IdentifyCaller"
+    reasoning:
+        instructions: ->
+            if @variables.caller_checked == False:
+                run @actions.identify_caller
+                    with routableId = @variables.RoutableId
+                    with contactId = @variables.LinkedContactId
+                    set @variables.caller_found = @outputs.found
+                    set @variables.contact_id = @outputs.contactId
+                    set @variables.first_name = @outputs.contactFirstName
+                    set @variables.facility_id = @outputs.facilityId
+                    set @variables.facility_name = @outputs.facilityName
+                    set @variables.asset_id = @outputs.assetId
+                    set @variables.model = @outputs.model
+                    set @variables.serial_spoken = @outputs.serialSpoken
+                    set @variables.system_location = @outputs.location
+                    set @variables.software_version = @outputs.softwareVersion
+                    set @variables.contract_status = @outputs.contractStatus
+                    set @variables.contract_expiry = @outputs.contractExpiry
+                    set @variables.error_code = @outputs.errorCode
+                    set @variables.severity = @outputs.severity
+                    set @variables.self_test = @outputs.selfTestResult
+                    set @variables.approved_steps = @outputs.troubleshootingSteps
+                    set @variables.other_equipment = @outputs.otherEquipment
+                    set @variables.briefing = @outputs.briefing
+                set @variables.caller_checked = True
+
+            if @variables.case_number != "":
+                transition to @topic.escalate_to_fse
+
+            if @variables.caller_found == True:
+                | Caller context: {!@variables.briefing} Other systems at this facility: {!@variables.other_equipment}
+                | Troubleshooting progress: {!@variables.steps_done} of the approved steps confirmed. Outcome so far: {!@variables.outcome}
+            else:
+                | The caller has not been identified yet.
+
+            | Route the caller's latest message:
+            | If anything suggests a patient was affected, harmed or moved, a problem happened during a procedure, or the caller wants to report a complaint, choose go_safety. This always takes priority.
+            | If the caller asks for a person, an onsite visit or engineer, a loaner or replacement unit, a service contract or warranty renewal, or a software update, choose go_service_request.
+            | If the caller asks for clinical, surgical or patient-care advice, choose go_clinical_boundary.
+            | If the caller has not been identified, choose go_identify.
+            | If the outcome is resolved, choose go_wrap_up.
+            | Otherwise, for any equipment fault, error, or a troubleshooting step in progress, choose go_troubleshoot.
+        actions:
+            go_safety: @utils.transition to @topic.safety_complaint
+                description: "Patient-safety event or product complaint"
+            go_service_request: @utils.transition to @topic.service_requests
+                description: "Human, onsite visit, loaner, contract renewal or software update request"
+            go_clinical_boundary: @utils.transition to @topic.clinical_boundary
+                description: "Caller asks for clinical or surgical advice"
+            go_identify: @utils.transition to @topic.identify_by_serial
+                description: "Caller not yet identified"
+            go_troubleshoot: @utils.transition to @topic.equipment_troubleshooting
+                description: "Equipment fault or troubleshooting in progress"
+            go_wrap_up: @utils.transition to @topic.wrap_up
+                description: "Fault resolved"
+
+topic identify_by_serial:
+    label: "Identify By Serial Number"
+    description: "Fallback when the caller's phone number does not match a contact: asks for the serial number and loads the system."
+    actions:
+        lookup_serial:
+            description: "Looks up an Alcon system by serial number."
+            inputs:
+                serialNumber: string
+                    description: "Serial number as spoken by the caller, digits only"
+            outputs:
+                found: boolean
+                    description: "System found"
+                contactId: string
+                    description: "Contact id"
+                contactFirstName: string
+                    description: "First name"
+                facilityId: string
+                    description: "Facility account id"
+                facilityName: string
+                    description: "Facility name"
+                assetId: string
+                    description: "Asset id"
+                model: string
+                    description: "Model"
+                serialSpoken: string
+                    description: "Serial digit by digit"
+                location: string
+                    description: "Location"
+                errorCode: string
+                    description: "Error code"
+                selfTestResult: string
+                    description: "Self-test result"
+                contractStatus: string
+                    description: "Contract status"
+                contractExpiry: string
+                    description: "Contract expiry"
+                troubleshootingSteps: string
+                    description: "Approved steps"
+                briefing: string
+                    description: "Briefing"
+            target: "apex://Alcon_GetAssetBySerial"
+    reasoning:
+        instructions: ->
+            if @variables.caller_found == True:
+                transition to @topic.equipment_troubleshooting
+            | I couldn't match this phone number to a facility. Ask for the serial number on the back of the console, then repeat it back digit by digit and look it up with lookup_serial.
+            | If the serial number is not found after one retry, say you'll connect them with a Field Service Engineer and choose go_service_request.
+        actions:
+            find_system: @actions.lookup_serial
+                with serialNumber = ...
+                set @variables.caller_found = @outputs.found
+                set @variables.contact_id = @outputs.contactId
+                set @variables.first_name = @outputs.contactFirstName
+                set @variables.facility_id = @outputs.facilityId
+                set @variables.facility_name = @outputs.facilityName
+                set @variables.asset_id = @outputs.assetId
+                set @variables.model = @outputs.model
+                set @variables.serial_spoken = @outputs.serialSpoken
+                set @variables.system_location = @outputs.location
+                set @variables.error_code = @outputs.errorCode
+                set @variables.self_test = @outputs.selfTestResult
+                set @variables.contract_status = @outputs.contractStatus
+                set @variables.contract_expiry = @outputs.contractExpiry
+                set @variables.approved_steps = @outputs.troubleshootingSteps
+                set @variables.briefing = @outputs.briefing
+            go_service_request: @utils.transition to @topic.service_requests
+                description: "Serial not found, hand off"
+
+topic equipment_troubleshooting:
+    label: "Equipment Troubleshooting"
+    description: "Walks the caller through approved first-line equipment steps for the error code on record, one confirmed step at a time."
+    reasoning:
+        instructions: ->
+            if @variables.outcome == "unresolved":
+                transition to @topic.escalate_to_fse
+            if @variables.outcome == "resolved":
+                transition to @topic.wrap_up
+
+            | Equipment on record: {!@variables.briefing}
+            | Approved steps for this error: {!@variables.approved_steps}
+            | Steps already confirmed by the caller: {!@variables.steps_done}
+
+            if @variables.steps_done == 0:
+                | If this is your first reply on this call, greet the caller by first name ({!@variables.first_name}), state the system location, serial number and error code from the record, and acknowledge once that they may have a surgery list waiting. Then give Step 1 only.
+            if @variables.error_code == "None":
+                | The record shows no active fault on this system. Ask the caller what they are seeing on the console, then if it sounds like a fault offer to open a case and connect them with a Field Service Engineer through go_escalate.
+            | If the approved steps say no caller troubleshooting is required because it is a software update: explain that updates are installed by a Field Service Engineer, and offer to open a case to schedule it. If they agree, record escalation reason Software Update and choose go_escalate.
+
+            | Give exactly one approved step per turn and ask the caller to tell you when it is done. When they confirm, call record_progress with steps_done increased by one and a short troubleshooting_summary of all results so far, then give the next step.
+            | After the self-test step, ask for the result. If it passed, call record_progress with outcome resolved. If it failed or shows the same error, immediately call record_progress with steps_done 3, outcome unresolved, escalation_reason Unresolved Fault and the troubleshooting_summary. Do not ask any further question and do not offer options before calling it.
+            | Never invent steps beyond the approved list, and never tell the caller to use the system while the fault is present.
+        actions:
+            record_progress: @utils.setVariables
+                description: "Record troubleshooting progress after each confirmed step or self-test result"
+                with steps_done = ...
+                with troubleshooting_summary = ...
+                with outcome = ...
+                with escalation_reason = ...
+            go_escalate: @utils.transition to @topic.escalate_to_fse
+                description: "Open a case and hand off to Field Service Engineering"
+            go_safety: @utils.transition to @topic.safety_complaint
+                description: "Caller reports a patient-safety event or complaint"
+
+topic service_requests:
+    label: "Service Requests"
+    description: "Onsite visit, loaner or replacement unit, service contract renewal, software update, or a request to speak to a person."
+    reasoning:
+        instructions: ->
+            | Equipment on record: {!@variables.briefing} Other systems: {!@variables.other_equipment}
+            | Work out which request the caller is making: Onsite Visit, Loaner Unit, Contract Renewal, Software Update, or Caller Request for a person.
+            | For a contract renewal, state the relevant system and its contract expiry date from the record if you have it.
+            | As soon as you know the request, call capture_request with the escalation_reason and a short caller_request in their words, and then choose go_escalate in the same turn. Do not ask whether there is anything else first, and do not delay a caller who asks for a person.
+        actions:
+            capture_request: @utils.setVariables
+                description: "Capture the service request before handoff"
+                with escalation_reason = ...
+                with caller_request = ...
+            go_escalate: @utils.transition to @topic.escalate_to_fse
+                description: "Open a case and hand off"
+                available when @variables.escalation_reason != ""
+
+topic safety_complaint:
+    label: "Patient Safety or Complaint"
+    description: "Potential patient-safety event or product complaint. No troubleshooting: immediate priority case and handoff."
+    reasoning:
+        instructions: ->
+            set @variables.safety_flag = True
+            set @variables.escalation_reason = "Safety or Complaint"
+            if @variables.caller_request == "":
+                set @variables.caller_request = "Caller reported a potential patient-safety event or product complaint"
+            transition to @topic.escalate_to_fse
+
+topic clinical_boundary:
+    label: "Clinical Advice Boundary"
+    description: "Caller asks for clinical, surgical or patient-care advice."
+    reasoning:
+        instructions: ->
+            | Say: I'm not able to advise on clinical or surgical decisions, please follow your facility's clinical protocols. Then offer to keep helping get the system back in service, or to connect them with a Field Service Engineer.
+            | If the caller wants equipment help, choose go_troubleshoot. If they want a person, choose go_service_request.
+        actions:
+            go_troubleshoot: @utils.transition to @topic.equipment_troubleshooting
+                description: "Back to equipment troubleshooting"
+            go_service_request: @utils.transition to @topic.service_requests
+                description: "Connect to a person"
+
+topic escalate_to_fse:
+    label: "Escalate to Field Service Engineering"
+    description: "Creates or updates the service case with full call context, reads back the case number, and transfers the call to Alcon Field Service Engineering."
+    actions:
+        upsert_case:
+            description: "Creates or updates the service case for Field Service Engineering."
+            inputs:
+                contactId: string
+                    description: "Contact id"
+                accountId: string
+                    description: "Facility account id"
+                assetId: string
+                    description: "Asset id"
+                escalationReason: string
+                    description: "Escalation reason"
+                troubleshootingSummary: string
+                    description: "Steps attempted and results"
+                safetyEvent: boolean
+                    description: "Potential patient-safety event"
+                callerRequest: string
+                    description: "Caller request in their words"
+            outputs:
+                caseId: string
+                    description: "Case id"
+                caseNumber: string
+                    description: "Case number"
+                caseNumberSpoken: string
+                    description: "Case number digit by digit"
+                priority: string
+                    description: "Case priority"
+            target: "apex://Alcon_UpsertServiceCase"
+    reasoning:
+        instructions: ->
+            if @variables.escalation_reason == "":
+                set @variables.escalation_reason = "Unresolved Fault"
+            if @variables.case_number == "":
+                run @actions.upsert_case
+                    with contactId = @variables.contact_id
+                    with accountId = @variables.facility_id
+                    with assetId = @variables.asset_id
+                    with escalationReason = @variables.escalation_reason
+                    with troubleshootingSummary = @variables.troubleshooting_summary
+                    with safetyEvent = @variables.safety_flag
+                    with callerRequest = @variables.caller_request
+                    set @variables.case_number = @outputs.caseNumber
+                    set @variables.case_spoken = @outputs.caseNumberSpoken
+
+            if @variables.handoff_stage == "pending":
+                set @variables.handoff_stage = "announced"
+
+            if @variables.handoff_stage == "announced":
+                | The caller has already heard the case number. Say one short sentence that you are connecting them now, and call transfer_to_engineer in this turn.
+
+            if @variables.handoff_stage == "" and @variables.safety_flag == True:
+                | Say exactly: Thank you for telling me. I'm treating this as a priority. I've opened priority case {!@variables.case_spoken}, and I'll connect you with an Alcon Field Service Engineer. Shall I connect you now?
+                | Do not ask for clinical details and do not interpret the event. Do not call any action in this turn.
+
+            if @variables.handoff_stage == "" and @variables.safety_flag == False:
+                | Briefly thank the caller, say you've opened service case {!@variables.case_spoken} reading it digit by digit, and that an Alcon Field Service Engineer will have everything you've covered. End by asking: Shall I connect you now? Do not call any action in this turn.
+
+            if @variables.handoff_stage == "":
+                set @variables.handoff_stage = "pending"
+        actions:
+            transfer_to_engineer: @utils.escalate
+                description: "Transfer the call to Alcon Field Service Engineering"
+                available when @variables.handoff_stage == "announced"
+
+topic wrap_up:
+    label: "Resolved and Close"
+    description: "The fault is resolved by the approved steps. Confirm and close calmly."
+    reasoning:
+        instructions: ->
+            | The system passed its self-test after the approved steps. Confirm calmly that it is ready, then ask once whether there is anything else you can help with on their Alcon equipment.
+            | If they say no, close with exactly: Thank you for calling Alcon Technical Services. Do not add any other sign-off.
+            | If they raise something new, choose go_service_request for service requests or go_troubleshoot for another fault.
+        actions:
+            go_service_request: @utils.transition to @topic.service_requests
+                description: "New service request"
+            go_troubleshoot: @utils.transition to @topic.equipment_troubleshooting
+                description: "Another fault"

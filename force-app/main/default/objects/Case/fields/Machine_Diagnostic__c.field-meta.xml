@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata"><fullName>Machine_Diagnostic__c</fullName><label>Machine Diagnostic</label><type>Lookup</type><referenceTo>Machine_Diagnostic__c</referenceTo><relationshipName>Service_Cases</relationshipName><relationshipLabel>Service Cases</relationshipLabel><deleteConstraint>SetNull</deleteConstraint><required>false</required></CustomField>

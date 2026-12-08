@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OmniSupervisorConfig xmlns="http://soap.sforce.com/2006/04/metadata">
+    <isTimelineHidden>false</isTimelineHidden>
+    <masterLabel>Alcon Technical Services Supervisor</masterLabel>
+    <omniSupervisorConfigGroup>
+        <group>Alcon_Field_Service_Engineering</group>
+    </omniSupervisorConfigGroup>
+    <omniSupervisorConfigQueue>
+        <queue>Alcon_Field_Service_Engineering</queue>
+    </omniSupervisorConfigQueue>
+    <omniSupervisorConfigQueue>
+        <queue>__VOICE_QUEUE_DEVNAME__</queue>
+    </omniSupervisorConfigQueue>
+    <omniSupervisorConfigUser>
+        <user>__SUPERVISOR_USERNAME__</user>
+    </omniSupervisorConfigUser>
+</OmniSupervisorConfig>
