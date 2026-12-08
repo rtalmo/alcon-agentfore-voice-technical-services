@@ -7,7 +7,4 @@
     <queueSobject>
         <sobjectType>Case</sobjectType>
     </queueSobject>
-    <queueSobject>
-        <sobjectType>VoiceCall</sobjectType>
-    </queueSobject>
 </Queue>

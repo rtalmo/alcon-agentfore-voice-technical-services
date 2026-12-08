@@ -49,7 +49,7 @@ Caller ──PSTN──> Salesforce Voice number (Communication Channels)
 | `force-app/main/default/flows/` | Inbound flow (`__AGENT_BOT_ID__`, `__VOICE_QUEUE_ID__`) and escalation flow (`__VOICE_QUEUE_ID__`, `__VOICE_ROUTING_CONFIG_ID__`) |
 | `force-app/main/default/permissionsets/` | `Alcon_Voice_Agent_Access` (agent user + rep: data and Apex access), `Alcon_FSE_Voice_Agent` (rep: Machine Diagnostics tab) |
 | `force-app/main/default/queues/`, `queueRoutingConfigs/`, `groups/` | Alcon Field Service Engineering queue (Cases), routing config, Field Service Engineering public group |
-| `force-app/main/default/servicePresenceStatuses/` | `Alcon_Available_Voice` ("Available - Voice", phone channel) |
+| `force-app/main/default/servicePresenceStatuses/` | `Alcon_Available_Voice` ("Available - Voice", phone channel). Deployed in phase 2, only once Salesforce Voice exists. |
 | `force-app/main/default/omniSupervisorConfigs/` | Supervisor config (`__SUPERVISOR_USERNAME__`, `__VOICE_QUEUE_DEVNAME__`) |
 | `force-app/main/default/tabs/` | Machine Diagnostics tab |
 | `org-specific/console-and-layouts/` | **Optional, reference only.** Case/Asset/Diagnostic page layouts and the Service Console app as configured in the build org. They include org-specific fields (such as multi-currency) and nav items, so don't deploy them blindly. See step 5.6. |
@@ -57,7 +57,9 @@ Caller ──PSTN──> Salesforce Voice number (Communication Channels)
 | `scripts/apex/load_alcon_demo_data.apex` | Idempotent demo data loader and reset |
 | `docs/alcon-technical-services-voice-persona.md` | Full voice persona specification |
 
-Placeholders (`__LIKE_THIS__`) keep the source portable. The deploy script substitutes them into a temporary `.build/` copy (or, for the agent, renders and restores in place), so the committed files stay generic.
+Placeholders (`__LIKE_THIS__`) keep the source portable. The deploy script fills them in place just before each deploy (backups go to the git-ignored `.render-backup/`) and always restores the template afterwards, even on failure, so committed files stay generic.
+
+`config/alcon-scratch-def.json` is the scratch-org definition used to test the deployment (see section 9).
 
 ---
 
@@ -104,10 +106,10 @@ Running `bash scripts/setup/deploy.sh` with no phase runs 1–7 in order.
 
 | Phase | Depends on | Notes |
 |---|---|---|
-| 1 Core | — | One deployment, so the object → fields → tab → Apex → permission sets dependencies resolve together. Runs `Alcon_TechServicesTest` (5 tests, 89–100% coverage). |
-| 2 Access | Phase 1 | Agent user gets `Alcon_Voice_Agent_Access`. The rep gets that set, `Alcon_FSE_Voice_Agent` and the three **native** Agentforce Contact Center sets (Admin, Rep, Supervisor). Presence-status access is granted as a record (see Troubleshooting T4). The rep joins the voice queue and the Field Service Engineering group. |
+| 1 Core | — | One deployment, so the object → fields → tab → Apex → permission sets dependencies resolve together. Runs `Alcon_TechServicesTest` (6 tests). Contains nothing voice-specific, so it works in any org. |
+| 2 Access | Phase 1 (+ Salesforce Voice for the voice steps) | Agent user and rep get the Alcon permission sets, and the rep joins the Field Service Engineering group. **If Salesforce Voice is enabled** (Phone channel + voice queue exist), it also: assigns the three native Agentforce Contact Center sets (Admin, Rep, Supervisor); deploys the *Available - Voice* status; grants access to it as a record (see T4); adds the rep to the voice queue. If voice isn't ready, those steps are skipped with a warning; enable voice and re-run phase 2. |
 | 3 Escalation flow | Voice queue + its routing config | IDs are looked up by queue developer name. |
-| 4 Agent | Apex from phase 1, escalation flow from phase 3 | The agent's telephony connection names the escalation flow, and its actions must exist before publishing. Publishing can report a client timeout while the server finishes. Confirm the agent shows **Version 1** before activating. |
+| 4 Agent | Apex from phase 1, escalation flow from phase 3, **Agentforce Voice** | The agent's telephony connection names the escalation flow, and its actions must exist before publishing. Publishing can report a client timeout while the server finishes, so the script waits and checks for the agent version before failing. Orgs without Agentforce Voice reject the publish ("org doesn't have access to the Telephony connection type"), and the script stops with an explanation. |
 | 5 Inbound flow | Published agent (BotDefinition ID) | Route Work → Agentforce Service Agent, fallback queue = voice queue (it **must** support Voice Call or routing fails). |
 | 6 Supervisor | Group + queues | — |
 | 7 Data | Everything above | Re-run any time to reset the demo (closes open demo Cases and recreates diagnostics). |
@@ -164,7 +166,9 @@ Check in Salesforce afterwards: the Voice Call record (recording, transcript, Re
 | T4 | "Available - Voice" missing from the Omni status list | Presence access is a record on `Alcon_FSE_Voice_Agent`. **Redeploying that permission set removes it**, so re-run phase 2. |
 | T5 | No live text in Command Center | Call Transcription is off (5.3). |
 | T6 | Agent asks for the serial number | The caller's number doesn't match any Contact Phone or Mobile. Check `CALLER_MOBILE` and re-run phase 7. |
-| T7 | Agent publish timeout | Server-side publish usually completes anyway. Confirm Version 1 exists, then run `sf agent activate`. |
+| T7 | Agent publish timeout | Server-side publish usually completes anyway. The script re-checks for the version before failing. |
+| T10 | Publish error: *Telephony connection type* / *MessagingSession.Id data type not supported* | The org has no Agentforce Voice. Use a voice-enabled org (scratch orgs can't be given it). |
+| T11 | *Duplicate queue assignment* on the supervisor config | `VOICE_QUEUE_DEVNAME` points at `Alcon_Field_Service_Engineering`, which the config already lists. Use the real voice queue. |
 | T8 | Contact center "Add user" list empty / permission conflict banner | The user holds both native and Telephony Provider voice permission sets. Keep only one model. |
 | T9 | Only one Salesforce Voice seat | The same user plays rep and supervisor. A separate manager login needs a second licence. |
 
@@ -182,3 +186,26 @@ The org this was built and tested in. Kept for traceability only; nothing here i
 | Legacy, unused | Agentforce Voice PSTN channel `Alcon_Technical_Services_Voice` on +1 (817) 677-9616 (AI only, can't transfer); Amazon Connect contact center `alcontechservices` with flow *Alcon Inbound - AI Agent First* (no number); earlier agent `Alcon_TechSupport_Agent` (relabelled *Alcon Tech Support - Chat (legacy)*) |
 
 See `docs/alcon-technical-services-voice-persona.md` for the full persona: voice attributes, spoken-medium rules, escalation scripts and sample dialogues.
+
+---
+
+## 9. Deployment test results (scratch org, 2026-12-08)
+
+A fresh Enterprise scratch org (`config/alcon-scratch-def.json`) was used to test the deployment. Scratch orgs **can't be given Salesforce Voice or Agentforce Voice**, so the voice-dependent phases need a voice-enabled trial or production org.
+
+| Phase | Result | Notes |
+|---|---|---|
+| 1 Core | Passed | All metadata deployed; 6/6 Apex tests pass |
+| 2 Access | Passed (non-voice part) | Permission sets and group membership applied; voice steps skipped with the expected warning |
+| 3 Escalation flow | Not testable | Needs a voice queue and the Phone channel |
+| 4 Agent | Validated; publish needs Agentforce Voice | Script stops with a clear message; template restored |
+| 5 Inbound flow | Not testable | Needs the published agent and the voice queue |
+| 6 Supervisor | Passed | Deployed against a stand-in queue |
+| 7 Data | Passed | Created all facilities, contacts, systems and diagnostics from an empty org |
+
+**Defects found and fixed by this test**
+- The queue metadata still listed Voice Call support, which non-voice orgs reject. It now lists Case only; voice queues are managed in the contact center.
+- The *Available - Voice* status was in phase 1 but needs the Phone channel. It moved to phase 2 and is conditional on voice.
+- Rendered files were deployed from a folder outside the package directory, so the CLI reported "nothing to deploy" for phases 3, 5 and 6. Rendering is now done in place, with backups outside the source tree.
+- After a failed agent publish, the script carried on to activation. It now verifies and stops.
+- The Apex test assumed "First Last" name formatting, which isn't true in every locale. It's now locale-independent.

@@ -1,0 +1,26 @@
+{
+  "orgName": "Alcon Voice Deploy Test",
+  "edition": "Enterprise",
+  "features": [
+    "Einstein1AIPlatform",
+    "ServiceCloud",
+    "StateAndCountryPicklist"
+  ],
+  "settings": {
+    "lightningExperienceSettings": {
+      "enableS1DesktopEnabled": true
+    },
+    "einsteinGptSettings": {
+      "enableEinsteinGptPlatform": true
+    },
+    "agentPlatformSettings": {
+      "enableAgentPlatform": true
+    },
+    "omniChannelSettings": {
+      "enableOmniChannel": true
+    }
+  },
+  "language": "en_US",
+  "country": "US",
+  "description": "Deployment test org for the Alcon voice demo. Agentforce Voice / Salesforce Voice cannot be provisioned in scratch orgs, so phases 3-5 must be verified in a voice-enabled trial org."
+}

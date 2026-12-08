@@ -47,5 +47,4 @@ $RECYCLE.BIN/
 **/.venv/
 **/venv/
 
-.build/
-*.template
+.render-backup/

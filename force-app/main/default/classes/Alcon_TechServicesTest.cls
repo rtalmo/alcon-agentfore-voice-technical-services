@@ -21,7 +21,7 @@ private class Alcon_TechServicesTest {
         i.phoneNumber = '+1 858 555 0101';
         Alcon_IdentifyCaller.Output o = Alcon_IdentifyCaller.run(new List<Alcon_IdentifyCaller.Input>{i})[0];
         System.assertEquals(true, o.found);
-        System.assertEquals('Test Tech', o.contactName);
+        System.assertEquals([SELECT Name FROM Contact WHERE LastName = 'Tech' LIMIT 1].Name, o.contactName); // locale-independent
         System.assertEquals('9-0-0-0-2', o.serialSpoken);
         System.assert(o.errorCode.startsWith('FL-205'));
         System.assert(o.troubleshootingSteps.contains('Re-seat the fluidics manifold'));
